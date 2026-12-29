@@ -1,0 +1,105 @@
+# Risk model settings. Change a value, then POST /admin/refresh or restart the API.
+#
+# Each factor produces a strength from 0 to 1. `weight` is the most that factor can contribute
+# on its own: a factor at full strength with weight 0.6 gives a score of 60 by itself.
+# Factors combine as 100 * (1 - product(1 - weight * strength)), so independent signals add up
+# but the score never passes 100.
+bands:
+  high: 70
+  medium: 40
+
+weights:
+  pass_through: 0.60
+  repeat_relay: 0.35
+  money_trail: 0.60
+  cycle: 0.70
+  fan_in_out: 0.60
+  shared_devices: 0.55
+  cross_border: 0.50
+  cross_border_in: 0.50
+  complaints: 0.50
+  proximity: 0.60
+  burst: 0.20
+  unusual_amount: 0.20
+  ml_anomaly: 0.15
+
+detection:
+  # Payments between the same two accounts this close together count as one transfer
+  merge_gap_minutes: 15
+  # Merchant categories treated as a possible cash-out. Other merchant payments are ignored.
+  cash_out_categories: [digital_goods]
+  # Strength multiplier when money came from one person and went to one person, as in a favour for a
+  # relative. Applies to pass_through, cross_border and cross_border_in.
+  one_to_one_factor: 0.5
+  # What earlier payments say about the people involved
+  history:
+    separate_hours: 24        # an earlier payment must be at least this old; also the gap between occasions
+    known_min_amount: 100     # smaller earlier payments do not make two people known to each other
+    # Multiplier for pass_through, money_trail, cycle and cross-border relays when every payment was
+    # between people who had paid each other before; in proportion when only some were
+    known_factor: 0.5
+    # Separate occasions of passing on money from someone new -> strength of repeat_relay.
+    # These accounts, and trails through them, get no reduction for knowing each other.
+    repeat_strength: {2: 0.4, 3: 1.0}   # twice can be a coincidence
+    repeat_min_amount: 5000   # smaller amounts come and go in everyday life
+    repeat_min_share: 0.8
+  pass_through:
+    window_hours: 12
+    full_amount: 20000        # forwarded amount at which the signal reaches full strength
+    min_ratio: 0.3
+  money_trail:
+    max_gap_hours: 3
+    cross_border_gap_hours: 12  # when either payment crosses a border
+    min_amount: 2000
+    keep_ratio: [0.85, 1.02]  # share of the money that must move on to the next hop
+    min_hops: 3
+    full_hops: 5
+    max_onward_payments: 100  # accounts paying more people than this within the gap are hubs, not mules
+  cycle:
+    max_hops: 6
+    min_hops: 3
+  fan_in_out:
+    in_window_hours: 24
+    in_min_senders: 5
+    in_full_senders: 8
+    out_window_hours: 6
+    out_min_receivers: 4
+    out_full_receivers: 6
+    out_min_amount: 10000
+  burst:
+    window_hours: 2
+    min_count: 5
+    full_count: 12
+    min_amount: 10000
+  unusual_amount:
+    low_percentile: 97
+    high_percentile: 99.7
+  shared_devices:
+    # accounts on one device -> strength. Two is common in families.
+    strength: {2: 0.1, 3: 0.6, 4: 1.0}
+  cross_border:
+    window_hours: 24
+    full_amount: 20000
+    # share of the money that was only passing through: no points below the first value, full at the second.
+    # Families often share part of a remittance, so half of it moving on is normal.
+    relay_share: [0.5, 0.9]
+    # Countries on the list get this much extra strength, and only when money is being relayed
+    high_risk_boost: 0.15
+    # Example list for the synthetic data, not a legal or official classification
+    high_risk_countries: [KH, MM]
+  proximity:
+    min_source_risk: 0.7      # only accounts that are already high risk spread it (matches bands.high)
+    decay: 0.8
+    rounds: 3
+    min_amount: 1000
+    full_amount: 10000
+  complaints:
+    # distinct complainants -> strength
+    strength: {1: 0.5, 2: 0.8, 3: 1.0}
+
+ml:
+  enabled: true
+  seed: 42
+  trees: 200
+  # only accounts above this anomaly percentile get any points
+  from_percentile: 95

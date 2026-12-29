@@ -1,0 +1,31 @@
+# Maps other transaction file formats to this project's format.
+#   columns:   our column -> source column (a list is joined with "-")
+#   constants: our column -> fixed value for every row
+#   to_inr:    source currency -> multiplier, applied to `amount`
+ibm_aml:
+  # IBM "Transactions for Anti Money Laundering" (synthetic), e.g. HI-Small_Trans.csv
+  columns:
+    timestamp: Timestamp
+    sender_id: [From Bank, Account]
+    receiver_id: [To Bank, Account.1]
+    amount: Amount Paid
+    currency: Payment Currency
+  constants: {txn_type: P2P, status: SUCCESS, country: IN}
+  timestamp_format: "%Y/%m/%d %H:%M"
+  label: Is Laundering
+  to_inr:
+    US Dollar: 88
+    Euro: 98
+    Yuan: 12.2
+    Yen: 0.58
+    Rupee: 1
+    Ruble: 1.05
+    UK Pound: 115
+    Canadian Dollar: 63
+    Australian Dollar: 57
+    Swiss Franc: 108
+    Mexican Peso: 4.7
+    Brazil Real: 16
+    Saudi Riyal: 23.4
+    Shekel: 26
+    Bitcoin: 8000000
